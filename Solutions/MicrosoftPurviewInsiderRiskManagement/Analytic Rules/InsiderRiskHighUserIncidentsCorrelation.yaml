@@ -48,7 +48,8 @@ query: |
   | where Entities["Type"] =~ "account"
   | extend Name = tostring(tolower(Entities["Name"])), NTDomain = tostring(Entities["NTDomain"]), UPNSuffix = tostring(Entities["UPNSuffix"]), AadUserId = tostring(Entities["AadUserId"]), AadTenantId = tostring(Entities["AadTenantId"]), 
             Sid = tostring(Entities["Sid"]), IsDomainJoined = tobool(Entities["IsDomainJoined"]), Host = tostring(Entities["Host"])
-  | extend UPN = iff(Name != "" and UPNSuffix != "", strcat(Name, "@", UPNSuffix), "")
+  | extend RawUPN = tostring(Entities["UserPrincipalName"])
+  | extend UPN = iff(RawUPN != "", RawUPN, iff(Name != "" and UPNSuffix != "", strcat(Name, "@", UPNSuffix), ""))
   | extend Href_ = tostring(parse_json(ExtendedLinks)[0].Href)
   | where UPN <> ""
   | summarize PreviousIncidents = make_set(IncidentNumber) by UPN;
@@ -66,7 +67,8 @@ query: |
   | where Entities["Type"] =~ "account"
   | extend Name = tostring(tolower(Entities["Name"])), NTDomain = tostring(Entities["NTDomain"]), UPNSuffix = tostring(Entities["UPNSuffix"]), AadUserId = tostring(Entities["AadUserId"]), AadTenantId = tostring(Entities["AadTenantId"]), 
             Sid = tostring(Entities["Sid"]), IsDomainJoined = tobool(Entities["IsDomainJoined"]), Host = tostring(Entities["Host"])
-  | extend UPN = iff(Name != "" and UPNSuffix != "", strcat(Name, "@", UPNSuffix), "")
+  | extend RawUPN = tostring(Entities["UserPrincipalName"])
+  | extend UPN = iff(RawUPN != "", RawUPN, iff(Name != "" and UPNSuffix != "", strcat(Name, "@", UPNSuffix), ""))
   | extend Href_ = tostring(parse_json(ExtendedLinks)[0].Href)
   | where UPN <> ""
   | summarize arg_max(TimeGenerated, IncidentName) by UPN;
@@ -83,7 +85,8 @@ query: |
   | where Entities["Type"] =~ "account"
   | extend Name = tostring(tolower(Entities["Name"])), NTDomain = tostring(Entities["NTDomain"]), UPNSuffix = tostring(Entities["UPNSuffix"]), AadUserId = tostring(Entities["AadUserId"]), AadTenantId = tostring(Entities["AadTenantId"]), 
             Sid = tostring(Entities["Sid"]), IsDomainJoined = tobool(Entities["IsDomainJoined"]), Host = tostring(Entities["Host"])
-  | extend UPN = iff(Name != "" and UPNSuffix != "", strcat(Name, "@", UPNSuffix), "")
+  | extend RawUPN = tostring(Entities["UserPrincipalName"])
+  | extend UPN = iff(RawUPN != "", RawUPN, iff(Name != "" and UPNSuffix != "", strcat(Name, "@", UPNSuffix), ""))
   | extend Href_ = tostring(parse_json(ExtendedLinks)[0].Href)
   | where UPN <> ""
   | summarize count() by UPN, IncidentName, IncidentNumber, IncidentUrl, Severity, ProductName
@@ -102,8 +105,6 @@ eventGroupingSettings:
 entityMappings:
   - entityType: Account
     fieldMappings:
-      - identifier: FullName
-        columnName: UPN
       - identifier: Name
         columnName: AccountName
       - identifier: UPNSuffix
@@ -117,5 +118,5 @@ incidentConfiguration:
     matchingMethod: Selected
     groupByEntities:
       - Account
-version: 1.1.2
+version: 1.1.3
 kind: Scheduled
